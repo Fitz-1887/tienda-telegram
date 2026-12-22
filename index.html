@@ -6,36 +6,48 @@
   <title>Tienda Digital</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    * { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #0f172a;
-    }
-    iframe {
-      width: 100%;
-      height: 100%;
-      border: none;
-      display: block;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #0f172a; }
+    iframe { width: 100%; height: 100%; border: none; display: block; }
   </style>
 </head>
 <body>
   <iframe
-    id="tiendaFrame"
-    src="https://script.google.com/macros/s/AKfycbx47Ez9vvIUzKwv9M5Txtv6hmx0vOk6knOVSqdlM2kz0i2HyT1BzrpwObp3EYlOP-4a/exec"
-    allow="clipboard-write"
+    id="app"
+    src="PEGA_AQUI_TU_URL_EXEC"
+    allow="payment; clipboard-write; fullscreen"
   ></iframe>
 
   <script>
-    if (window.Telegram && window.Telegram.WebApp) {
-      const tg = window.Telegram.WebApp;
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) {
       tg.ready();
       tg.expand();
     }
+
+    window.addEventListener("message", function(event) {
+      const data = event.data;
+      if (!data) return;
+
+      // Detector temporal para ver si la orden de pago llega desde Apps Script
+      if (data.type === "OPEN_INVOICE") {
+        if (!tg) {
+          alert("1) Llegó el mensaje, pero tg no está disponible (¿abriste fuera de Telegram?).");
+          return;
+        }
+        if (!data.url) {
+          alert("2) Llegó OPEN_INVOICE, pero la URL vino vacía.");
+          return;
+        }
+        alert("3) Abriendo factura en Telegram...");
+        tg.openInvoice(data.url, function(status) {
+          const iframe = document.getElementById("app");
+          if (iframe && iframe.contentWindow) {
+            iframe.contentWindow.postMessage({ type: "INVOICE_CLOSED", status: status }, "*");
+          }
+        });
+      }
+    });
   </script>
 </body>
 </html>
